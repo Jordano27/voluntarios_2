@@ -1,0 +1,191 @@
+@baseUrl = http://localhost:3000
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6ImFkbWluQGlmcnMuZWR1LmJyIiwicm9sZSI6ImFkbWluIiwiaWF0IjoxNzkyNDQ1ODMxLCJleHAiOjE3OTI0NzQ2MzF9.NO9Q4Hh0Ec8YTKczrzcz_7-DugWt6IX9XwkeQyJvy2c
+@volunteerToken = COLE_O_TOKEN_DO_VOLUNTARIO
+
+### Saúde da API
+GET {{baseUrl}}/health
+
+### Login - usuário fictício exigido pelo enunciado
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@ifrs.edu.br",
+  "password": "123456"
+}
+
+### Login - voluntário
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "jordanopoletto@gmail.com",
+  "password": "48533125"
+}
+
+### Dashboard protegido
+GET {{baseUrl}}/dashboard
+Authorization: Bearer {{token}}
+
+### Listar eventos
+GET {{baseUrl}}/events
+Authorization: Bearer {{token}}
+
+### Cadastrar evento - somente admin
+POST {{baseUrl}}/events
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Mutirão de recuperação ambiental",
+  "description": "Ação de limpeza e plantio em área comunitária.",
+  "event_date": "2026-12-12",
+  "location": "Parque Municipal",
+  "max_volunteers": 30,
+  "status": "active"
+}
+
+### Consultar evento
+GET {{baseUrl}}/events/1
+Authorization: Bearer {{token}}
+
+### Alterar evento - somente admin
+PUT {{baseUrl}}/events/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "active",
+  "max_volunteers": 45
+}
+
+### Listar voluntários
+GET {{baseUrl}}/volunteers
+Authorization: Bearer {{token}}
+
+### Cadastrar voluntário - somente admin
+POST {{baseUrl}}/volunteers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Diego Oliveira",
+  "email": "diego.oliveira@example.com",
+  "phone": "(51) 99999-4444",
+  "password": "123456",
+  "status": "active"
+}
+
+### Inscrever voluntário em evento - respeita capacidade máxima
+POST {{baseUrl}}/events/1/volunteers/1
+Authorization: Bearer {{token}}
+
+### Voluntário autenticado se inscreve no evento
+POST {{baseUrl}}/events/1/register
+Authorization: Bearer {{volunteerToken}}
+
+### Voluntário autenticado cancela a própria inscrição
+DELETE {{baseUrl}}/events/1/register
+Authorization: Bearer {{volunteerToken}}
+
+### Finalizar evento para testar bloqueio de inscrição
+PUT {{baseUrl}}/events/2
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "finished"
+}
+
+### Voluntário tenta se inscrever em evento finalizado - deve retornar 422
+POST {{baseUrl}}/events/2/register
+Authorization: Bearer {{volunteerToken}}
+
+### Cancelar evento para testar bloqueio de inscrição
+PUT {{baseUrl}}/events/2
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "cancelled"
+}
+
+### Voluntário tenta se inscrever em evento cancelado - deve retornar 422
+POST {{baseUrl}}/events/2/register
+Authorization: Bearer {{volunteerToken}}
+
+### Reativar evento após os testes de inscrição
+PUT {{baseUrl}}/events/2
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "active"
+}
+
+### Listar inscritos no evento
+GET {{baseUrl}}/events/1/volunteers
+Authorization: Bearer {{token}}
+
+### Remover inscrição
+DELETE {{baseUrl}}/events/1/volunteers/1
+Authorization: Bearer {{token}}
+
+### Excluir voluntário - somente admin
+DELETE {{baseUrl}}/volunteers/4
+Authorization: Bearer {{token}}
+
+### Acesso protegido sem token - deve retornar 401
+GET {{baseUrl}}/dashboard
+
+### Login com credenciais inválidas - deve retornar 401
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "nao-existe@example.com",
+  "password": "senha-invalida"
+}
+
+### Login com dados inválidos - deve retornar 422
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "email-invalido",
+  "password": "123"
+}
+
+### Evento com identificador inválido - deve retornar 400
+GET {{baseUrl}}/events/abc
+Authorization: Bearer {{token}}
+
+### Evento inexistente - deve retornar 404
+GET {{baseUrl}}/events/999999
+Authorization: Bearer {{token}}
+
+### Inscrição com perfil de administrador - deve retornar 403
+POST {{baseUrl}}/events/1/register
+Authorization: Bearer {{token}}
+
+### Cadastro de evento com dados inválidos - deve retornar 422
+POST {{baseUrl}}/events
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "a",
+  "description": "x",
+  "event_date": "data-invalida",
+  "location": "x",
+  "max_volunteers": 0,
+  "status": "status-invalido"
+}
+
+### Filtro de eventos inválido - deve retornar 422
+GET {{baseUrl}}/events?status=status-invalido
+Authorization: Bearer {{token}}
+
+### Perfil de voluntário com usuário administrador - deve retornar 403
+GET {{baseUrl}}/volunteers/me
+Authorization: Bearer {{token}}
